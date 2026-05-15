@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>红酒溯源查询系统</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Microsoft YaHei", sans-serif;
+      background: #fdfbf7;
+      color: #333;
+      padding: 15px;
+    }
+    .container {
+      max-width: 750px;
+      margin: 0 auto;
+    }
+    .header {
+      background: #8c1a1a;
+      color: #fff;
+      text-align: center;
+      padding: 22px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    .header h1 {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+    .card {
+      background: #fff;
+      padding: 22px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      margin-bottom: 15px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: bold;
+      margin: 10px 0;
+    }
+    .ok {
+      background: #e6f7e6;
+      color: #1a661a;
+    }
+    h3 {
+      color: #8c1a1a;
+      margin: 18px 0 10px;
+      font-size: 18px;
+      border-left: 4px solid #8c1a1a;
+      padding-left: 10px;
+    }
+    p {
+      line-height: 1.7;
+      margin: 6px 0;
+    }
+    .timeline {
+      list-style: none;
+      padding-left: 10px;
+    }
+    .timeline li {
+      padding: 8px 0;
+      position: relative;
+      padding-left: 20px;
+    }
+    .timeline li::before {
+      content: "•";
+      color: #8c1a1a;
+      font-size: 20px;
+      position: absolute;
+      left: 0;
+      top: 4px;
+    }
+    .error {
+      color: #d32f2f;
+      font-weight: bold;
+      text-align: center;
+      padding: 20px;
+    }
+    .loading {
+      text-align: center;
+      padding: 30px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>红酒溯源查询系统</h1>
+      <p>扫码验真 · 产地可查 · 品质保障</p>
+    </div>
+    <div id="app" class="loading">正在加载红酒溯源信息...</div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const productId = params.get('id');
+    const app = document.getElementById('app');
+
+    async function loadData() {
+      if (!productId) {
+        app.innerHTML = '<p class="error">未检测到产品编号，请使用正确二维码</p>';
+        return;
+      }
+
+      try {
+        const res = await fetch('products.json');
+        const list = await res.json();
+        const item = list.find(p => p.id === productId);
+
+        if (!item) {
+          app.innerHTML = '<p class="error">未找到该红酒信息，谨防假冒</p>';
+          return;
+        }
+
+        app.innerHTML = `
+          <div class="card">
+            <h2>${item.name}</h2>
+            <span class="tag ok">检测结果：${item.testResult}</span>
+
+            <h3>① 产品基础信息</h3>
+            <p>产品编号：${item.id}</p>
+            <p>生产批次：${item.batch}</p>
+            <p>产地：${item.origin}</p>
+            <p>灌装日期：${item.date}</p>
+            <p>保质期：${item.shelfLife}</p>
+            <p>生产酒庄：${item.producer}</p>
+
+            <h3>② 质量检测信息</h3>
+            <p>检测机构：${item.testOrg}</p>
+            <p>检测结果：${item.testResult}</p>
+
+            <h3>③ 物流溯源轨迹</h3>
+            <ul class="timeline">
+              ${item.logistics.map(i => `<li>${i}</li>`).join('')}
+            </ul>
+
+            <h3>④ 官方溯源结论</h3>
+            <p style="color:#8c1a1a; font-weight:bold;">${item.conclusion}</p>
+          </div>
+        `;
+      } catch (e) {
+        app.innerHTML = '<p class="error">数据加载失败，请检查网络或文件</p>';
+      }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
